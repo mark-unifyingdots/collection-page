@@ -582,6 +582,163 @@
       <span>Privacy · Terms · Cookies</span>
     </div>
   </footer>
+  <script>
+    let expanded = false;
+
+    function toggleShowMore() {
+      expanded = !expanded;
+      const container = document.getElementById('product-grid-container');
+      const label = document.getElementById('btn-label');
+      const icon = document.getElementById('btn-icon');
+
+      if (expanded) {
+        container.classList.add('open');
+        label.textContent = 'Show Less';
+        icon.style.transform = 'rotate(180deg)';
+      } else {
+        container.classList.remove('open');
+        label.textContent = 'Show More';
+        icon.style.transform = 'rotate(0deg)';
+        container.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    function toggleWishlist(btn) {
+      btn.classList.toggle('active');
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const container = document.getElementById('product-grid-container');
+      const track = document.getElementById('custom-scrollbar-track');
+      const thumb = document.getElementById('custom-scrollbar-thumb');
+
+      if (!container || !track || !thumb) return;
+
+      function updateScrollbar() {
+        const containerWidth = container.clientWidth;
+        const scrollWidth = container.scrollWidth;
+        const scrollLeft = container.scrollLeft;
+
+        if (scrollWidth <= containerWidth) {
+          track.style.display = 'none';
+          return;
+        } else {
+          track.style.display = 'block';
+        }
+
+        const thumbWidthPercent = (containerWidth / scrollWidth) * 100;
+        const maxScrollLeft = scrollWidth - containerWidth;
+        const scrollPercent = maxScrollLeft > 0 ? (scrollLeft / maxScrollLeft) : 0;
+        const maxThumbLeftPercent = 100 - thumbWidthPercent;
+        const thumbLeftPercent = scrollPercent * maxThumbLeftPercent;
+
+        thumb.style.width = `${thumbWidthPercent}%`;
+        thumb.style.left = `${thumbLeftPercent}%`;
+      }
+
+      container.addEventListener('scroll', updateScrollbar);
+      window.addEventListener('resize', updateScrollbar);
+
+      updateScrollbar();
+
+      let isDraggingThumb = false;
+      let startXThumb;
+      let startLeftThumbPercent;
+
+      thumb.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) return;
+        isDraggingThumb = true;
+        thumb.classList.add('dragging');
+        document.body.classList.add('global-grabbing');
+        startXThumb = e.pageX;
+        startLeftThumbPercent = parseFloat(thumb.style.left) || 0;
+        document.body.style.userSelect = 'none';
+      });
+
+      document.addEventListener('mousemove', (e) => {
+        if (!isDraggingThumb) return;
+
+        const deltaX = e.pageX - startXThumb;
+        const trackWidth = track.clientWidth;
+        const containerWidth = container.clientWidth;
+        const scrollWidth = container.scrollWidth;
+
+        const thumbWidthPercent = (containerWidth / scrollWidth) * 100;
+        const maxThumbLeftPercent = 100 - thumbWidthPercent;
+        const deltaPercent = (deltaX / trackWidth) * 100;
+
+        let newLeftPercent = startLeftThumbPercent + deltaPercent;
+        newLeftPercent = Math.max(0, Math.min(newLeftPercent, maxThumbLeftPercent));
+
+        thumb.style.left = `${newLeftPercent}%`;
+
+        const scrollPercent = newLeftPercent / maxThumbLeftPercent;
+        const maxScrollLeft = scrollWidth - containerWidth;
+        container.scrollLeft = scrollPercent * maxScrollLeft;
+      });
+
+      track.addEventListener('click', (e) => {
+        if (e.target === thumb) return;
+        const clickX = e.offsetX;
+        const trackWidth = track.clientWidth;
+        const containerWidth = container.clientWidth;
+        const scrollWidth = container.scrollWidth;
+
+        const thumbWidthPercent = (containerWidth / scrollWidth) * 100;
+        const clickPercent = (clickX / trackWidth) * 100;
+
+        let newLeftPercent = clickPercent - (thumbWidthPercent / 2);
+        const maxThumbLeftPercent = 100 - thumbWidthPercent;
+        newLeftPercent = Math.max(0, Math.min(newLeftPercent, maxThumbLeftPercent));
+
+        thumb.style.left = `${newLeftPercent}%`;
+
+        const scrollPercent = newLeftPercent / maxThumbLeftPercent;
+        container.scrollTo({
+          left: scrollPercent * (scrollWidth - containerWidth),
+          behavior: 'smooth'
+        });
+      });
+
+      let isDown = false;
+      let startXGrid;
+      let scrollLeftGrid;
+
+      container.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) return;
+        if (e.target.closest('a') || e.target.closest('button')) return;
+        isDown = true;
+        startXGrid = e.pageX - container.offsetLeft;
+        scrollLeftGrid = container.scrollLeft;
+        container.classList.add('dragging');
+        document.body.classList.add('global-grabbing');
+        document.body.style.userSelect = 'none';
+      });
+
+      document.addEventListener('mousemove', (e) => {
+        if (!isDown) return;
+        e.preventDefault();
+        const x = e.pageX - container.offsetLeft;
+        const walk = (x - startXGrid) * 1.5;
+        container.scrollLeft = scrollLeftGrid - walk;
+      });
+
+      document.addEventListener('mouseup', () => {
+        if (isDraggingThumb) {
+          isDraggingThumb = false;
+          thumb.classList.remove('dragging');
+          document.body.classList.remove('global-grabbing');
+          document.body.style.userSelect = '';
+        }
+        if (isDown) {
+          isDown = false;
+          container.classList.remove('dragging');
+          document.body.classList.remove('global-grabbing');
+          document.body.style.userSelect = '';
+        }
+      });
+    });
+  </script>
 </body>
 
 </html>
